@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reveal</title>
+<style>
+:root{--bg:#faf7f2;--fg:#1f1d1a;--mut:#6b665e;--card:#fff;--bd:#e4ded3;--ac:#d6452f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--fg:#f1ede4;--mut:#a39d90;--card:#221f18;--bd:#3a362c}}
+:root[data-theme="dark"]{--bg:#17150f;--fg:#f1ede4;--mut:#a39d90;--card:#221f18;--bd:#3a362c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+input,textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+textarea{min-height:96px;resize:vertical}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:10px;padding:10px 4px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn{width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;background:var(--ac);color:#fff;cursor:pointer;margin-top:14px}
+.btn.alt{background:var(--bg);color:var(--fg);border:1px solid var(--bd)}
+.err{color:#c0392b;font-size:13px;min-height:18px;margin-top:8px}
+.hide{display:none}
+#qr{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:12px;margin:8px auto;width:fit-content}
+.note{font-size:13px;color:var(--mut);text-align:center}
+.open{width:120px;height:120px;border-radius:50%;border:0;background:var(--ac);color:#fff;font:inherit;font-weight:600;margin:24px auto;display:block;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.open{animation:p 1.6s ease-in-out infinite}.msg{animation:u .8s ease both}.dot{animation:f 2s ease-out forwards}}
+@keyframes p{50%{transform:scale(1.07)}}
+@keyframes u{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes f{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-180px)}}
+.rv{text-align:center;position:relative;overflow:hidden;min-height:260px}
+.to{font-size:14px;color:var(--mut)}
+.big{font-size:22px;line-height:1.4;margin:14px 0;font-family:Georgia,"Times New Roman",serif}
+.dot{position:absolute;bottom:20px;width:10px;height:10px;border-radius:50%}
+</style></head>
+<body><main>
+<h1>Reveal</h1>
+<p class="sub">Write a message, lock it, share the QR.</p>
+
+<section id="v1">
+<div class="card">
+<label style="margin-top:0">Occasion</label>
+<div class="chips" id="chips"></div>
+<label for="to">To</label><input id="to" maxlength="30" placeholder="Thandi">
+<label for="from">From</label><input id="from" maxlength="30" placeholder="Midnight">
+<label for="msg">Your message</label><textarea id="msg" maxlength="500" placeholder="Write something from the heart…"></textarea>
+<label for="lock">How it opens</label>
+<select id="lock"><option value="none">Instantly when scanned</option><option value="code">With a secret code</option><option value="time">At a set date and time</option></select>
+<div id="codeW" class="hide"><label for="code">Secret code</label><input id="code" maxlength="12" placeholder="e.g. 1994"></div>
+<div id="timeW" class="hide"><label for="time">Opens on</label><input id="time" type="datetime-local"></div>
+<label for="song">Music when it opens</label>
+<select id="song"><option value="auto">Match the occasion</option><option value="party">Party</option><option value="cheer">Cheerful</option><option value="romance">Romantic</option><option value="gentle">Gentle and calm</option><option value="off">No music</option></select>
+<label style="display:flex;gap:10px;align-items:center;color:var(--fg)"><input id="once" type="checkbox" style="width:auto"> Vanish after it is opened once</label>
+<div class="err" id="err"></div>
+<button class="btn" id="go">Create my QR</button>
+</div>
+</section>
+
+<section id="v2" class="hide">
+<div class="card">
+<div id="qr"></div>
+<p class="note" id="qrn"></p>
+<button class="btn" id="shr">Share QR image</button>
+<button class="btn alt" id="wa">Send on WhatsApp</button>
+<button class="btn alt" id="cp">Copy link</button>
+<div class="err" id="sh"></div>
+<button class="btn alt" id="prev">Preview as the receiver</button>
+<button class="btn alt" id="back1">Write another</button>
+</div>
+</section>
+
+<section id="v3" class="hide">
+<div class="card rv" id="rv"></div>
+<button class="btn alt" id="mine">Create your own message</button>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var SB="https://befksdnqhoxrhaebwrgg.supabase.co",KEY="sb_publishable_53vphuA5xdFGlwRUEnQdwg_fpUfgdH_";
+var O={birthday:["Birthday","#d6452f","Happy birthday"],love:["Love","#c2255c","With all my love"],wedding:["Wedding","#8a6420","Congratulations"],thanks:["Thank you","#1d7a5f","Thank you"],sympathy:["Sympathy","#4a5a78","Thinking of you"],any:["Anything","#5b4bc4","A message for you"]};
+var cur="birthday",LINK="",R=null,$=function(i){return document.getElementById(i)};
+function rpc(fn,a){return fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify(a)}).then(function(r){if(!r.ok)throw new Error("net");return r.json()})}
+function theme(k){cur=O[k]?k:"any";document.documentElement.style.setProperty("--ac",O[cur][1]);var c=$("chips");c.innerHTML="";Object.keys(O).forEach(function(x){var b=document.createElement("button");b.className="chip"+(x===cur?" on":"");b.textContent=O[x][0];b.onclick=function(){theme(x)};c.appendChild(b)})}
+function show(n){["v1","v2","v3"].forEach(function(v){$(v).classList.toggle("hide",v!=="v"+n)})}
+function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
+$("lock").onchange=function(){var v=this.value;$("codeW").classList.toggle("hide",v!=="code");$("timeW").classList.toggle("hide",v!=="time")};
+$("go").onclick=function(){
+var m=$("msg").value.trim(),l=$("lock").value,e=$("err"),b=$("go");e.textContent="";
+if(!m){e.textContent="Write a message first.";return}
+if(l==="code"&&!$("code").value.trim()){e.textContent="Enter a secret code.";return}
+if(l==="time"&&!$("time").value){e.textContent="Pick a date and time.";return}
+b.disabled=true;b.textContent="Creating…";
+rpc("reveal_create",{p_occasion:cur,p_to:$("to").value.trim(),p_from:$("from").value.trim(),p_body:m,p_lock:l,p_code:l==="code"?$("code").value.trim():null,p_opens:l==="time"?new Date($("time").value).toISOString():null,p_song:$("song").value,p_once:$("once").checked})
+.then(function(id){if(typeof id!=="string")throw 0;LINK=location.href.split("#")[0]+"#"+id;$("qr").innerHTML="";new QRCode($("qr"),{text:LINK,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});$("qrn").textContent="Scan to open the message.";R={id:id,sender:true};show(2)})
+.catch(function(){e.textContent="Couldn’t save. Check your connection and try again."})
+.then(function(){b.disabled=false;b.textContent="Create my QR"})};
+$("back1").onclick=function(){$("msg").value="";show(1)};
+$("prev").onclick=function(){location.hash=LINK.split("#")[1]};
+$("mine").onclick=function(){history.replaceState(null,"",location.href.split("#")[0]);theme("birthday");show(1)};
+window.onhashchange=route;
+function route(){var id=location.hash.slice(1);if(id)recv(id)}
+function recv(id){show(3);var r=$("rv");r.innerHTML='<p class="note">Opening…</p>';
+rpc("reveal_get",{p_id:id,p_code:null,p_open:false}).then(function(d){gate(id,d)}).catch(function(){r.innerHTML='<p class="big">Couldn’t load</p><p class="note">Check your connection.</p><button class="btn" id="rt">Try again</button>';$("rt").onclick=function(){recv(id)}})}
+function who(m){return m&&m.to?"For "+esc(m.to):"For you"}
+function gate(id,d){var r=$("rv"),m=d.meta||{};if(m.occasion)theme(m.occasion);
+if(d.status==="missing"){r.innerHTML='<p class="big">Message not found</p><p class="note">This link may be wrong.</p>';return}
+if(d.status==="gone"){r.innerHTML='<p class="big">Already opened</p><p class="note">This message vanished after it was opened.</p>';return}
+if(d.status==="waiting"){r.innerHTML='<p class="to">'+who(m)+'</p><p class="big">Not yet…</p><p class="note">Opens on '+esc(new Date(d.opens_at).toLocaleString())+'</p><button class="btn alt" id="rt">Check again</button>';$("rt").onclick=function(){recv(id)};return}
+var inp=d.status==="locked"?'<input id="ci" placeholder="Enter the secret code"><div class="err" id="ce"></div>':'<div class="err" id="ce"></div>';
+r.innerHTML='<p class="to">'+who(m)+'</p><p class="big">'+esc((O[m.occasion]||O.any)[2])+'</p>'+inp+'<button class="open" id="op">Tap to open</button>';
+$("op").onclick=function(){var b=this;b.disabled=true;
+rpc("reveal_get",{p_id:id,p_code:$("ci")?$("ci").value.trim():null,p_open:true}).then(function(x){b.disabled=false;
+if(x.status==="open")final(x);else if(x.status==="wrong")$("ce").textContent="That code doesn’t match. Try again.";else gate(id,x)}).catch(function(){b.disabled=false;$("ce").textContent="Couldn’t open. Try again."})}}
+function final(x){var m=x.meta||{},o=O[m.occasion]||O.any,r=$("rv"),d="";play(m.song,m.occasion);
+for(var i=0;i<14;i++)d+='<span class="dot" style="left:'+(Math.random()*92+2)+'%;background:'+o[1]+';animation-delay:'+(Math.random()*.6)+'s"></span>';
+r.innerHTML=d+'<div class="msg"><p class="to">'+esc(o[2])+(m.to?", "+esc(m.to):"")+'</p><p class="big">“'+esc(x.body)+'”</p><p class="to">'+(m.from?"From "+esc(m.from):"")+'</p></div>'}
+var AC=null,SG={party:[.2,[[0,1],[4,1],[7,1],[12,1],[7,1],[12,1],[16,2],[12,2],[14,1],[12,1],[9,1],[7,1],[12,4]]],cheer:[.3,[[0,1],[4,1],[7,1],[12,2],[7,1],[9,1],[7,2],[4,1],[5,1],[7,1],[12,3]]],romance:[.55,[[0,1],[3,1],[7,1],[12,2],[10,1],[7,1],[3,1],[5,2],[3,1],[2,1],[0,3]]],gentle:[.7,[[0,2],[7,2],[5,2],[4,2],[2,2],[0,4]]]},AM={birthday:"party",love:"romance",wedding:"romance",thanks:"cheer",sympathy:"gentle",any:"cheer"};
+function play(k,oc){
+if(k==="off")return;if(!k||k==="auto")k=AM[oc]||"cheer";
+try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var s=SG[k],t=AC.currentTime+.1;
+s[1].forEach(function(n){var d=n[1]*s[0],o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=261.63*Math.pow(2,n[0]/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d*1.4);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d*1.5);t+=d})}catch(x){}}
+function shareTxt(){var f=$("from").value.trim();return "A special message from "+(f||"someone")+" is waiting for you. Scan the QR code or open this link: "+LINK}
+$("shr").onclick=function(){var c=$("qr").querySelector("canvas"),t=shareTxt();$("sh").textContent="";
+if(!navigator.share){$("sh").textContent="Sharing isn’t available here. Try the WhatsApp button.";return}
+if(c&&c.toBlob){c.toBlob(function(b){var f=new File([b],"message-qr.png",{type:"image/png"}),d={text:t};if(navigator.canShare&&navigator.canShare({files:[f]}))d.files=[f];navigator.share(d).catch(function(){})})}else{navigator.share({text:t}).catch(function(){})}};
+$("wa").onclick=function(){$("sh").textContent="";var w=window.open("https://wa.me/?text="+encodeURIComponent(shareTxt()),"_blank");if(!w)$("sh").textContent="Couldn’t open WhatsApp from here. Use the Share button."};
+$("cp").onclick=function(){$("sh").textContent="";(navigator.clipboard?navigator.clipboard.writeText(LINK):Promise.reject()).then(function(){$("sh").textContent="Link copied."}).catch(function(){$("sh").textContent=LINK})};
+theme("birthday");route();
+</script></body></html>
